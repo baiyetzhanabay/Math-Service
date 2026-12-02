@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Задачи — Математика</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-page="tasks" data-title="title_tasks">
+  <div id="site-header"></div>
+
+  <main class="container">
+    <div class="page-title">
+      <h1 data-i18n="tasks_h"></h1>
+      <p data-i18n="tasks_p"></p>
+    </div>
+    <div id="topics" class="grid"></div>
+  </main>
+
+  <div id="site-footer"></div>
+  <script src="common.js"></script>
+  <script src="data.js"></script>
+  <script>
+    var root = document.getElementById("topics");
+
+    function render() {
+      root.innerHTML = "";
+      TASK_TOPICS.forEach(function (tp) {
+        var a = document.createElement("a");
+        a.className = "card";
+        a.href = "task.html?topic=" + encodeURIComponent(tp.id);
+
+        var h = document.createElement("h3");
+        h.textContent = tr(tp.title);
+        var m = document.createElement("div");
+        m.className = "meta";
+        m.textContent = t("tasks_meta", tr(tp.description), tp.tasks.length);
+
+        a.appendChild(h);
+        a.appendChild(m);
+        root.appendChild(a);
+      });
+    }
+
+    window.onLangChange = render;
+    render();
+  </script>
+</body>
+</html>

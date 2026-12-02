@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Видеоуроки — Математика</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-page="videos" data-title="title_videos">
+  <div id="site-header"></div>
+
+  <main class="container">
+    <div class="page-title">
+      <h1 data-i18n="videos_h"></h1>
+      <p data-i18n="videos_p"></p>
+    </div>
+    <div id="blocks" style="padding:16px 0 40px;"></div>
+  </main>
+
+  <div id="site-footer"></div>
+  <script src="common.js"></script>
+  <script src="data.js"></script>
+  <script>
+    var root = document.getElementById("blocks");
+
+    function render() {
+      var opened = {};
+      var old = root.querySelectorAll("details.topic");
+      for (var k = 0; k < old.length; k++) if (old[k].open) opened[old[k].getAttribute("data-idx")] = true;
+
+      root.innerHTML = "";
+      var idx = 0;
+      VIDEO_BLOCKS.forEach(function (block) {
+        var box = document.createElement("section");
+        box.className = "block";
+
+        var h = document.createElement("h2");
+        h.textContent = tr(block.title);
+        box.appendChild(h);
+
+        block.topics.forEach(function (topic) {
+          var d = document.createElement("details");
+          d.className = "topic";
+          d.setAttribute("data-idx", idx);
+          if (opened[idx]) d.open = true;
+          idx++;
+
+          var s = document.createElement("summary");
+          s.textContent = tr(topic.title);
+          d.appendChild(s);
+
+          var ul = document.createElement("ul");
+          ul.className = "video-list";
+          topic.videos.forEach(function (v) {
+            var li = document.createElement("li");
+            var a = document.createElement("a");
+            a.href = tr(v.url);
+            a.target = "_blank";
+            a.rel = "noopener";
+            a.textContent = "▶ " + tr(v.title);
+            li.appendChild(a);
+            ul.appendChild(li);
+          });
+          d.appendChild(ul);
+          box.appendChild(d);
+        });
+
+        root.appendChild(box);
+      });
+    }
+
+    window.onLangChange = render;
+    render();
+  </script>
+</body>
+</html>

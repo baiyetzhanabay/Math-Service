@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Задачи — Математика</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-page="tasks">
+  <div id="site-header"></div>
+
+  <main class="container">
+    <a class="back" href="tasks.html" data-i18n="back_topics"></a>
+    <div class="page-title">
+      <h1 id="title"></h1>
+      <p id="subtitle"></p>
+    </div>
+    <div id="list" style="padding:16px 0 40px;"></div>
+  </main>
+
+  <div id="site-footer"></div>
+  <script src="common.js"></script>
+  <script src="data.js"></script>
+  <script>
+    var id = new URLSearchParams(location.search).get("topic");
+    var topic = TASK_TOPICS.filter(function (x) { return x.id === id; })[0];
+    var list = document.getElementById("list");
+
+    function render() {
+      var openSol = {};
+      var olds = list.querySelectorAll(".solution");
+      for (var k = 0; k < olds.length; k++) if (olds[k].classList.contains("open")) openSol[k] = true;
+
+      list.innerHTML = "";
+
+      if (!topic) {
+        document.title = t("topic_nf");
+        document.getElementById("title").textContent = t("topic_nf");
+        document.getElementById("subtitle").textContent = "";
+        list.innerHTML = "<p>" + t("topic_nf_p") + "</p>";
+        return;
+      }
+
+      document.title = tr(topic.title) + " — " + t("tasks_h");
+      document.getElementById("title").textContent = tr(topic.title);
+      document.getElementById("subtitle").textContent = tr(topic.description);
+
+      topic.tasks.forEach(function (task, i) {
+        var box = document.createElement("div");
+        box.className = "task";
+
+        var head = document.createElement("div");
+        head.className = "task-head";
+
+        var text = document.createElement("div");
+        text.className = "task-text";
+        var b = document.createElement("b");
+        b.textContent = t("task_n") + " " + (i + 1) + ". ";
+        text.appendChild(b);
+        text.appendChild(document.createTextNode(tr(task.q)));
+
+        var btn = document.createElement("button");
+        var sol = document.createElement("div");
+        sol.className = "solution";
+        sol.innerHTML = tr(task.a);
+
+        function setBtn() {
+          var open = sol.classList.contains("open");
+          btn.textContent = open ? t("hide_solution") : t("solution");
+          btn.className = open ? "btn secondary" : "btn";
+        }
+        if (openSol[i]) sol.classList.add("open");
+        setBtn();
+
+        btn.addEventListener("click", function () {
+          sol.classList.toggle("open");
+          setBtn();
+        });
+
+        head.appendChild(text);
+        head.appendChild(btn);
+        box.appendChild(head);
+        box.appendChild(sol);
+        list.appendChild(box);
+      });
+    }
+
+    window.onLangChange = render;
+    render();
+  </script>
+</body>
+</html>

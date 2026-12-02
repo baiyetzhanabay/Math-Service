@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Экзамен — Математика</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-page="exams">
+  <div id="site-header"></div>
+
+  <main class="container">
+    <div id="app"></div>
+  </main>
+
+  <div id="site-footer"></div>
+  <script src="common.js"></script>
+  <script src="data.js"></script>
+  <script>
+    var app = document.getElementById("app");
+    var examId = parseInt(new URLSearchParams(location.search).get("id"), 10);
+    var exam = EXAMS.filter(function (e) { return e.id === examId; })[0];
+
+    var stage = "intro";   
+    var answers = [];      
+    var current = 0;       
+    var timeLeft = 0;      
+    var timerId = null;
+    var timedOut = false;
+
+    function esc(s) {
+      return String(s).replace(/[&<>"]/g, function (c) {
+        return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+      });
+    }
+    function fmt(sec) {
+      var m = Math.floor(sec / 60), s = sec % 60;
+      return (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
+    }
+
+    function showIntro() {
+      app.innerHTML =
+        '<a class="back" href="exams.html">' + t("back_exams") + "</a>" +
+        '<div class="exam-box">' +
+        "<h2>" + esc(tr(exam.title)) + "</h2>" +
+        "<p>" + esc(tr(exam.description)) + "</p>" +
+        '<div class="info-row">' +
+        '<div class="info"><div class="big">' + exam.minutes + " " + t("min") + "</div>" + t("time_label") + "</div>" +
+        '<div class="info"><div class="big">' + exam.questions.length + "</div>" + t("q_word", exam.questions.length) + "</div>" +
+        "</div>" +
+        "<p>" + t("exam_rules") + "</p>" +
+        "<p>" + t("exam_timer_note") + "</p>" +
+        '<div class="actions">' +
+        '<button class="btn accent" id="start">' + t("start_btn") + "</button>" +
+        '<a class="btn secondary" href="exams.html">' + t("back_btn") + "</a>" +
+        "</div></div>";
+      document.getElementById("start").addEventListener("click", startExam);
+    }
+
+    function startExam() {
+      answers = exam.questions.map(function () { return null; });
+      current = 0;
+      timedOut = false;
+      stage = "quiz";
+      timeLeft = exam.minutes * 60;
+      renderQuestion();
+      timerId = setInterval(function () {
+        timeLeft--;
+        updateTimer();
+        if (timeLeft <= 0) finishExam(true);
+      }, 1000);
+    }
+
+    function updateTimer() {
+      var tm = document.getElementById("timer");
+      if (!tm) return;
+      tm.textContent = "⏱ " + fmt(Math.max(timeLeft, 0));
+      tm.className = "timer" + (timeLeft <= 60 ? " warn" : "");
+    }
+
+    function renderQuestion() {
+      var q = exam.questions[current];
+      var options = tr(q.options);
+      app.innerHTML =
+        '<div class="exam-box">' +
+        '<div class="topbar"><div><b>' + esc(tr(exam.title)) + "</b> · " + t("question_of", current + 1, exam.questions.length) + "</div>" +
+        '<div class="timer" id="timer"></div></div>' +
+        '<div class="question">' + esc(tr(q.q)) + "</div>" +
+        '<div class="options" id="options"></div>' +
+        '<div class="dots" id="dots"></div>' +
+        '<div class="actions">' +
+        '<button class="btn secondary" id="prev"' + (current === 0 ? " disabled" : "") + ">" + t("prev") + "</button>" +
+        (current < exam.questions.length - 1 ? '<button class="btn" id="next">' + t("next") + "</button>" : "") +
+        '<button class="btn accent" id="finish">' + t("finish") + "</button>" +
+        "</div></div>";
+      updateTimer();
+
+      var opts = document.getElementById("options");
+      options.forEach(function (text, i) {
+        var b = document.createElement("button");
+        b.className = "option" + (answers[current] === i ? " selected" : "");
+        b.textContent = String.fromCharCode(65 + i) + ".  " + text;
+        b.addEventListener("click", function () {
+          answers[current] = i;
+          renderQuestion();
+        });
+        opts.appendChild(b);
+      });
+
+      var dots = document.getElementById("dots");
+      exam.questions.forEach(function (_, i) {
+        var d = document.createElement("button");
+        d.className = "dot" + (i === current ? " current" : answers[i] !== null ? " answered" : "");
+        d.textContent = i + 1;
+        d.addEventListener("click", function () { current = i; renderQuestion(); });
+        dots.appendChild(d);
+      });
+
+      document.getElementById("prev").addEventListener("click", function () {
+        if (current > 0) { current--; renderQuestion(); }
+      });
+      var next = document.getElementById("next");
+      if (next) next.addEventListener("click", function () { current++; renderQuestion(); });
+      document.getElementById("finish").addEventListener("click", function () {
+        var left = answers.filter(function (a) { return a === null; }).length;
+        var msg = left > 0 ? t("confirm_left", left) : t("confirm_plain");
+        if (confirm(msg)) finishExam(false);
+      });
+    }
+
+    function finishExam(byTimeout) {
+      if (stage === "result") return;
+      stage = "result";
+      timedOut = byTimeout;
+      clearInterval(timerId);
+      showResult();
+      window.scrollTo(0, 0);
+    }
+
+    function showResult() {
+      var total = exam.questions.length;
+      var score = 0;
+      exam.questions.forEach(function (q, i) {
+        if (answers[i] === q.correct) score++;
+      });
+      var percent = Math.round(score / total * 100);
+
+      var html =
+        '<div class="exam-box">' +
+        "<h2>" + t("result_h") + esc(tr(exam.title)) + "</h2>" +
+        (timedOut ? "<p><b>" + t("timeout_note") + "</b></p>" : "") +
+        '<div class="score">' + t("score_text", score, total, percent) + "</div>";
+
+      var wrong = [];
+      exam.questions.forEach(function (q, i) {
+        if (answers[i] !== q.correct) wrong.push(i);
+      });
+
+      if (wrong.length === 0) {
+        html += "<p>" + t("perfect") + "</p>";
+      } else {
+        html += "<h3>" + t("review_h") + "</h3>";
+        wrong.forEach(function (i) {
+          var q = exam.questions[i];
+          var options = tr(q.options);
+          var yours = answers[i] === null ? t("no_answer") : esc(options[answers[i]]);
+          html +=
+            '<div class="review-item">' +
+            "<b>" + t("q_n") + " " + (i + 1) + ".</b> " + esc(tr(q.q)) + "<br>" +
+            t("your_answer") + '<span class="wrong">' + yours + "</span><br>" +
+            t("correct_answer") + '<span class="good">' + esc(options[q.correct]) + "</span>" +
+            "</div>";
+        });
+      }
+
+      html +=
+        '<div class="actions">' +
+        '<a class="btn" href="exam.html?id=' + exam.id + '">' + t("retry") + "</a>" +
+        '<a class="btn secondary" href="exams.html">' + t("all_exams") + "</a>" +
+        "</div></div>";
+      app.innerHTML = html;
+    }
+
+    function render() {
+      if (!exam) {
+        document.title = t("exam_nf");
+        app.innerHTML = '<div class="exam-box"><h2>' + t("exam_nf") + '</h2><p><a href="exams.html">' + t("exam_nf_back") + "</a></p></div>";
+        return;
+      }
+      document.title = tr(exam.title) + " — " + t("title_home");
+      if (stage === "intro") showIntro();
+      else if (stage === "quiz") renderQuestion();
+      else showResult();
+    }
+
+    window.onLangChange = render;
+    render();
+  </script>
+</body>
+</html>
